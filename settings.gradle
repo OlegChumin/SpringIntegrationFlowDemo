@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'SpringIntegrationFlowDemo'
+
+include 'libs:common-contracts'
+include 'apps:demo-basic-flow'
+include 'apps:demo-patterns'
+include 'apps:order-orchestrator'
+include 'apps:inventory-service'
+include 'apps:payment-service'
+include 'apps:shipping-service'
+include 'apps:notification-service'

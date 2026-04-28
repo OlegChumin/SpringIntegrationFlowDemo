@@ -1,0 +1,79 @@
+import org.gradle.testing.jacoco.tasks.JacocoReport
+
+plugins {
+    id 'base'
+    id 'jacoco'
+    id 'org.springframework.boot' version '4.0.5' apply false
+    id 'io.spring.dependency-management' version '1.1.7' apply false
+}
+
+group = 'org.example.springintegrationflowdemo'
+version = '1.0.0-SNAPSHOT'
+description = 'Учебный multi-module проект по Spring Integration Flow'
+
+ext {
+    jacocoVersion = '0.8.14'
+    springIntegrationVersion = '7.0.4'
+}
+
+repositories {
+    mavenCentral()
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'jacoco'
+
+    group = rootProject.group
+    version = rootProject.version
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+        withJavadocJar()
+        withSourcesJar()
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    jacoco {
+        toolVersion = rootProject.ext.jacocoVersion
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        testLogging {
+            events 'FAILED', 'SKIPPED'
+        }
+        finalizedBy tasks.named('jacocoTestReport')
+    }
+
+    tasks.named('jacocoTestReport', JacocoReport).configure {
+        dependsOn tasks.named('test')
+        reports {
+            xml.required = true
+            html.required = true
+            csv.required = false
+        }
+    }
+}
+
+tasks.register('jacocoRootReport', JacocoReport) {
+    dependsOn(subprojects.collect { it.tasks.named('test') })
+
+    def javaProjects = subprojects.findAll { it.plugins.hasPlugin('java') }
+
+    executionData.from(files(javaProjects.collect { it.layout.buildDirectory.file('jacoco/test.exec') }))
+    sourceDirectories.from(files(javaProjects.collect { it.sourceSets.main.allSource.srcDirs }))
+    additionalSourceDirs.from(files(javaProjects.collect { it.sourceSets.main.allSource.srcDirs }))
+    classDirectories.from(files(javaProjects.collect { it.sourceSets.main.output }))
+
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
