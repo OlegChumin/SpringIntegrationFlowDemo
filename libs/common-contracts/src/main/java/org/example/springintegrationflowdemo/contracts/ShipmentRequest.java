@@ -2,6 +2,8 @@ package org.example.springintegrationflowdemo.contracts;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Запрос на создание отправления.
  *
@@ -11,6 +13,7 @@ import java.util.List;
  * @param items список товаров для отгрузки
  * @param priority приоритет доставки
  */
+@Schema(description = "Запрос на создание доставки для заказа")
 public record ShipmentRequest(
         String orderId,
         String customerId,

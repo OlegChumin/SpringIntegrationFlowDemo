@@ -2,6 +2,8 @@ package org.example.springintegrationflowdemo.contracts;
 
 import java.time.OffsetDateTime;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Событие, которое отправляется в RabbitMQ для notification-service.
  *
@@ -11,6 +13,7 @@ import java.time.OffsetDateTime;
  * @param correlationId корреляционный идентификатор интеграционного сценария
  * @param occurredAt момент формирования события
  */
+@Schema(description = "Событие уведомления о результате обработки заказа")
 public record NotificationEvent(
         String orderId,
         String eventType,

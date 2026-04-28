@@ -2,6 +2,8 @@ package org.example.springintegrationflowdemo.contracts;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Финальный ответ orchestrator клиенту.
  * <p>
@@ -19,6 +21,7 @@ import java.util.List;
  * @param refundResponse результат возврата, если сработала компенсация
  * @param shipmentResponse результат создания отправления, если шаг был достигнут
  */
+@Schema(description = "Финальный ответ orchestrator клиенту по результату полного flow")
 public record OrderResponse(
         String orderId,
         String correlationId,

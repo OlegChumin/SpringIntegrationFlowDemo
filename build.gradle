@@ -13,7 +13,9 @@ description = 'Учебный multi-module проект по Spring Integration 
 
 ext {
     jacocoVersion = '0.8.14'
+    springBootAdminVersion = '4.0.2'
     springIntegrationVersion = '7.0.4'
+    springdocVersion = '2.8.13'
 }
 
 repositories {

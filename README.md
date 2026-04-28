@@ -726,6 +726,31 @@ RabbitMQ Management UI:
 - login: `guest`
 - password: `guest`
 
+### 2. Быстрый старт одной командой для Windows
+
+В проект добавлены PowerShell-скрипты:
+
+- [scripts/start-all.ps1](C:/Users/tschu/IdeaProjects/Learning/SpringIntegrationFlowDemo/scripts/start-all.ps1)
+- [scripts/open-uis.ps1](C:/Users/tschu/IdeaProjects/Learning/SpringIntegrationFlowDemo/scripts/open-uis.ps1)
+
+Полный запуск всех приложений, RabbitMQ и открытие UI:
+
+```powershell
+.\scripts\start-all.ps1
+```
+
+Если RabbitMQ уже поднят отдельно:
+
+```powershell
+.\scripts\start-all.ps1 -SkipDocker
+```
+
+Только открыть UI:
+
+```powershell
+.\scripts\open-uis.ps1
+```
+
 ### 2. Запустить приложения
 
 Можно запускать из IDE по main-классам.  
@@ -764,6 +789,65 @@ RabbitMQ Management UI:
 - `shipping-service` — `8086`
 - `notification-service` — `8087`
 - `rabbitmq management` — `15672`
+- `admin-server` — `8090`
+
+## UI и наблюдаемость
+
+### Spring Boot Admin
+
+В проект добавлен отдельный модуль:
+
+- `apps/admin-server`
+
+Он поднимает `Spring Boot Admin Server` и показывает:
+
+- список зарегистрированных приложений;
+- health;
+- beans;
+- mappings;
+- env;
+- loggers;
+- metrics;
+- config props;
+- thread dump;
+- scheduled tasks.
+
+UI:
+
+- `http://localhost:8090/applications`
+
+Все учебные сервисы зарегистрированы как `Spring Boot Admin Client`.
+
+### Swagger / OpenAPI
+
+Во все HTTP-приложения добавлен `springdoc-openapi`.
+
+Swagger UI:
+
+- `http://localhost:8081/swagger-ui.html`
+- `http://localhost:8082/swagger-ui.html`
+- `http://localhost:8083/swagger-ui.html`
+- `http://localhost:8084/swagger-ui.html`
+- `http://localhost:8085/swagger-ui.html`
+- `http://localhost:8086/swagger-ui.html`
+- `http://localhost:8087/swagger-ui.html`
+
+Что сделано:
+
+- добавлены OpenAPI metadata для приложений;
+- controller endpoint-ы получили Swagger-аннотации;
+- endpoint-ы на `Spring Integration Http.inboundGateway(...)` вручную описаны в OpenAPI, чтобы они тоже попадали в Swagger UI;
+- внешние request/response DTO получили `@Schema`.
+
+### Spring Boot DevTools
+
+Во все application-модули добавлен `spring-boot-devtools`.
+
+Это полезно для локальной учебной работы:
+
+- быстрый перезапуск при изменениях;
+- удобнее ручной прогон сценариев;
+- быстрее смотреть, как меняется flow после правок.
 
 ## Учебные запросы
 

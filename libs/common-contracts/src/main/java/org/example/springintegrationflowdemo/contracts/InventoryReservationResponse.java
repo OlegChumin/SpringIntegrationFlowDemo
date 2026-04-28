@@ -1,5 +1,7 @@
 package org.example.springintegrationflowdemo.contracts;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Ответ inventory-service по результату резервирования конкретной позиции.
  *
@@ -11,6 +13,7 @@ package org.example.springintegrationflowdemo.contracts;
  * @param warehouseCode склад, который обслуживает резерв
  * @param reason текстовая причина отказа или пояснение результата
  */
+@Schema(description = "Результат попытки резервирования товара на складе")
 public record InventoryReservationResponse(
         String orderId,
         String sku,

@@ -3,6 +3,8 @@ package org.example.springintegrationflowdemo.contracts;
 import java.math.BigDecimal;
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Входной HTTP-запрос на создание заказа.
  * <p>
@@ -20,12 +22,19 @@ import java.util.List;
  *                        провоцировать отказ на стороне shipping-service
  * @param priority приоритет заказа
  */
+@Schema(description = "Входной запрос на создание заказа в orchestrator")
 public record CreateOrderRequest(
+        @Schema(description = "Идентификатор клиента", example = "customer-1")
         String customerId,
+        @Schema(description = "Товарные позиции заказа")
         List<OrderItemRequest> items,
+        @Schema(description = "Полная сумма заказа", example = "106")
         BigDecimal totalAmount,
+        @Schema(description = "Учебный платежный токен", example = "OK-1")
         String paymentToken,
+        @Schema(description = "Адрес доставки", example = "Main Street 1")
         String shippingAddress,
+        @Schema(description = "Приоритет обработки заказа", example = "STANDARD")
         OrderPriority priority
 ) {
 }
