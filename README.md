@@ -230,7 +230,41 @@ SpringIntegrationFlowDemo
 └─ docker-compose.yml
 ```
 
+## Диаграммы
+
+Диаграммы хранятся в `src/main/resources/diagrams` у соответствующих приложений.  
+Это обычные `PlantUML` файлы, их удобно открывать прямо из IDE.
+
+- [Общая диаграмма всей системы](apps/order-orchestrator/src/main/resources/diagrams/order-processing-system-overview.puml)
+- [Admin Server](apps/admin-server/src/main/resources/diagrams/admin-server-overview.puml)
+- [Demo Basic Flow](apps/demo-basic-flow/src/main/resources/diagrams/demo-basic-flow-overview.puml)
+- [Demo Patterns](apps/demo-patterns/src/main/resources/diagrams/demo-patterns-overview.puml)
+- [Order Orchestrator](apps/order-orchestrator/src/main/resources/diagrams/order-orchestrator-overview.puml)
+- [Inventory Service](apps/inventory-service/src/main/resources/diagrams/inventory-service-overview.puml)
+- [Payment Service](apps/payment-service/src/main/resources/diagrams/payment-service-overview.puml)
+- [Shipping Service](apps/shipping-service/src/main/resources/diagrams/shipping-service-overview.puml)
+- [Notification Service](apps/notification-service/src/main/resources/diagrams/notification-service-overview.puml)
+
 ## Что показывает каждый модуль
+
+### `apps/admin-server`
+
+Служебный модуль наблюдаемости.
+
+Диаграмма:
+
+- [admin-server-overview.puml](apps/admin-server/src/main/resources/diagrams/admin-server-overview.puml)
+
+Что делает:
+
+- поднимает `Spring Boot Admin Server`;
+- собирает данные со всех учебных приложений как с `Admin Client`;
+- показывает health, metrics, mappings, env, loggers и другие actuator-разделы;
+- дает единое место, где видно, что именно живо, а что сломано;
+- полезен в учебном проекте как точка наблюдения за распределенным сценарием.
+
+На уровне архитектуры этот модуль не участвует в бизнес-потоке заказа.  
+Его роль другая: он помогает видеть состояние всех остальных приложений в одном UI.
 
 ### `libs/common-contracts`
 
@@ -248,6 +282,10 @@ SpringIntegrationFlowDemo
 ### `apps/demo-basic-flow`
 
 Самый первый модуль.
+
+Диаграмма:
+
+- [demo-basic-flow-overview.puml](apps/demo-basic-flow/src/main/resources/diagrams/demo-basic-flow-overview.puml)
 
 Показывает:
 
@@ -270,9 +308,25 @@ SpringIntegrationFlowDemo
 
 Это модуль, с которого надо начинать чтение проекта.
 
+Что делает подробнее:
+
+- принимает обычный HTTP-запрос через контроллер;
+- переводит его в messaging-модель через `MessagingGateway`;
+- создает `Message`, где можно отделить `payload` от `headers`;
+- преобразует внешний request во внутреннюю команду;
+- проверяет, можно ли продолжать обработку;
+- маршрутизирует заказ в разные ветки по приоритету;
+- возвращает управляемую ошибку через `errorChannel`, если трансформация или валидация ломаются.
+
+Это самый важный учебный модуль для первого знакомства, потому что он показывает базовую механику `IntegrationFlow` без HTTP outbound, брокеров и оркестрации нескольких сервисов.
+
 ### `apps/demo-patterns`
 
 Показывает уже более интересные паттерны:
+
+Диаграмма:
+
+- [demo-patterns-overview.puml](apps/demo-patterns/src/main/resources/diagrams/demo-patterns-overview.puml)
 
 - `HTTP inbound gateway`
 - `splitter`
@@ -297,9 +351,26 @@ SpringIntegrationFlowDemo
 - стандартный интеграционный `correlationId` лучше не путать со своим бизнесовым correlation id;
 - в этом проекте для учебной трассировки используется отдельный header.
 
+Что делает подробнее:
+
+- принимает запрос на расчет коммерческого предложения;
+- сразу делает `wireTap`, чтобы копия сообщения ушла в аудит отдельно от основного потока;
+- разбивает список товаров через `splitter` на отдельные item-level сообщения;
+- обогащает каждый item данными каталога;
+- считает стоимость строки независимо для каждой позиции;
+- собирает все строки назад в единый `QuoteResponse` через `aggregator`;
+- показывает, как ошибки внутри enrichment или pricing переводятся в понятный ответ.
+
+Именно здесь лучше всего видно, зачем нужны `splitter` и `aggregator`: без них такой fan-out/fan-in сценарий обычно быстро превращается в ручной и запутанный код.
+
 ### `apps/order-orchestrator`
 
 Главный модуль проекта.
+
+Диаграммы:
+
+- [order-orchestrator-overview.puml](apps/order-orchestrator/src/main/resources/diagrams/order-orchestrator-overview.puml)
+- [order-processing-system-overview.puml](apps/order-orchestrator/src/main/resources/diagrams/order-processing-system-overview.puml)
 
 Показывает:
 
@@ -313,38 +384,113 @@ SpringIntegrationFlowDemo
 - compensation flow
 - RabbitMQ outbound через Spring Integration
 
+Что делает подробнее:
+
+- принимает `POST /orders` через `HTTP inbound gateway`;
+- создает `OrderProcessContext`, в котором живет весь жизненный цикл заказа;
+- валидирует входной запрос и добавляет технические headers для дальнейшего маршрута;
+- пишет аудит процесса отдельно от бизнес-обработки;
+- разбивает заказ на item-level запросы резервирования;
+- синхронно ходит в `inventory-service` и ждет ответов по каждой позиции;
+- агрегирует ответы резерва обратно в единый контекст;
+- принимает решение, можно ли продолжать к оплате;
+- вызывает `payment-service` для `charge`, а при проблемах позже и для `refund`;
+- вызывает `shipping-service` для создания отправления;
+- строит отдельные ветки компенсации для `payment failed` и `shipping failed`;
+- публикует итоговое событие в RabbitMQ, не смешивая уведомления с главным HTTP reply;
+- возвращает клиенту финальный HTTP-ответ уже после завершения sync-части процесса.
+
+Это модуль, где становится видно, что `IntegrationFlow` полезен не для "еще одного REST API", а именно для явного моделирования процесса с ветвлением, fan-out/fan-in и компенсациями.
+
 ### `apps/inventory-service`
 
 Показывает:
+
+Диаграмма:
+
+- [inventory-service-overview.puml](apps/inventory-service/src/main/resources/diagrams/inventory-service-overview.puml)
 
 - HTTP inbound flow;
 - резервирование товара;
 - release резервов при компенсации.
 
+Что делает подробнее:
+
+- принимает команды резервирования от оркестратора;
+- проверяет, можно ли зарезервировать конкретный `sku`;
+- возвращает ответ по каждой позиции, чтобы оркестратор позже мог агрегировать их обратно;
+- хранит in-memory состояние активных резервов;
+- принимает команду release, если оркестратор запускает компенсацию;
+- отдает текущее состояние резервов через отдельный REST endpoint для ручной проверки.
+
+Этот сервис нужен для демонстрации того, что downstream-сервис тоже может быть выражен как integration flow, а не только как обычный MVC controller.
+
 ### `apps/payment-service`
 
 Показывает:
+
+Диаграмма:
+
+- [payment-service-overview.puml](apps/payment-service/src/main/resources/diagrams/payment-service-overview.puml)
 
 - HTTP inbound flow;
 - charge;
 - refund.
 
+Что делает подробнее:
+
+- принимает команду списания денег;
+- имитирует успешную оплату или бизнесовый отказ в зависимости от входных данных;
+- возвращает ответ в request-reply стиле обратно оркестратору;
+- принимает отдельную команду на `refund`, когда доставка не смогла завершиться;
+- позволяет увидеть разницу между "основным шагом процесса" и "компенсационным шагом".
+
+Этот сервис важен для объяснения, что в orchestration почти всегда есть операции, которые потом приходится откатывать отдельной командой.
+
 ### `apps/shipping-service`
 
 Показывает:
+
+Диаграмма:
+
+- [shipping-service-overview.puml](apps/shipping-service/src/main/resources/diagrams/shipping-service-overview.puml)
 
 - HTTP inbound flow;
 - успех создания shipment;
 - бизнес-ошибку доставки для ветки компенсации.
 
+Что делает подробнее:
+
+- принимает запрос на создание отправления;
+- моделирует нормальный happy path для доставки;
+- моделирует осмысленную бизнес-ошибку, а не технический crash;
+- отдает ответ оркестратору, по которому тот понимает, надо ли запускать refund и release;
+- помогает увидеть, что ошибка интеграционного процесса не всегда равна исключению или `500`.
+
+Этот сервис нужен именно для демонстрации компенсации после уже успешной оплаты.
+
 ### `apps/notification-service`
 
 Показывает:
+
+Диаграмма:
+
+- [notification-service-overview.puml](apps/notification-service/src/main/resources/diagrams/notification-service-overview.puml)
 
 - RabbitMQ inbound flow через Spring Integration;
 - получение событий от orchestrator;
 - in-memory хранение уведомлений;
 - REST endpoint для ручной проверки.
+
+Что делает подробнее:
+
+- подписывается на RabbitMQ очередь через `AMQP inbound adapter`;
+- получает итоговые события по заказам асинхронно от оркестратора;
+- сохраняет уведомления в in-memory store;
+- отдает список уведомлений через REST endpoint;
+- показывает, как side effect можно вынести из главного HTTP-потока и сделать его независимым по времени.
+
+Этот модуль особенно полезен для понимания разницы между sync orchestration и async event delivery.
 
 ## Учебный маршрут: как изучать проект
 

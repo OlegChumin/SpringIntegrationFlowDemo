@@ -1,0 +1,51 @@
+@startuml
+title Order Processing System Overview
+
+actor Client
+participant "demo-basic-flow\n:8081" as Basic
+participant "demo-patterns\n:8082" as Patterns
+participant "order-orchestrator\n:8083" as Orchestrator
+participant "inventory-service\n:8084" as Inventory
+participant "payment-service\n:8085" as Payment
+participant "shipping-service\n:8086" as Shipping
+queue "RabbitMQ" as Rabbit
+participant "notification-service\n:8087" as Notification
+participant "admin-server\n:8090" as Admin
+
+note over Basic
+Single-service training flow:
+gateway, channel,
+transformer, filter,
+router, errorChannel
+end note
+
+note over Patterns
+Pattern training flow:
+splitter, enricher,
+wireTap, pub-sub,
+aggregator
+end note
+
+Client -> Basic : Study local flow basics
+Client -> Patterns : Study message patterns
+
+Client -> Orchestrator : POST /orders
+Orchestrator -> Inventory : reserve items
+Inventory --> Orchestrator : reservation replies
+Orchestrator -> Payment : charge/refund
+Payment --> Orchestrator : payment replies
+Orchestrator -> Shipping : create shipment
+Shipping --> Orchestrator : shipment reply
+Orchestrator -> Rabbit : publish notification event
+Rabbit -> Notification : deliver event
+Notification --> Client : GET /api/notifications
+
+Admin -> Basic : monitor actuator
+Admin -> Patterns : monitor actuator
+Admin -> Orchestrator : monitor actuator
+Admin -> Inventory : monitor actuator
+Admin -> Payment : monitor actuator
+Admin -> Shipping : monitor actuator
+Admin -> Notification : monitor actuator
+
+@enduml

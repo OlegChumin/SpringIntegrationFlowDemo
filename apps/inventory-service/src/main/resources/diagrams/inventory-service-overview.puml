@@ -1,0 +1,22 @@
+@startuml
+title Inventory Service Flow
+
+actor "order-orchestrator" as Orchestrator
+participant "HTTP Inbound Gateway" as Inbound
+participant "InventoryManagementService" as InventoryService
+database "In-memory reservation state" as Storage
+participant "InventoryStateController" as StateApi
+
+Orchestrator -> Inbound : POST reserve request
+Inbound -> InventoryService : reserve(sku, quantity, orderId)
+InventoryService -> Storage : save reservation state
+InventoryService --> Inbound : reservation response
+
+Orchestrator -> Inbound : POST release request
+Inbound -> InventoryService : release(orderId)
+InventoryService -> Storage : remove reservation state
+InventoryService --> Inbound : release response
+
+StateApi -> Storage : read current reservations
+
+@enduml

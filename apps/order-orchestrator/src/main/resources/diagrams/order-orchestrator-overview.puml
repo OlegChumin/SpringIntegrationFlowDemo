@@ -1,0 +1,70 @@
+@startuml
+title Order Orchestrator Flow
+
+actor Client
+participant "HTTP Inbound Gateway\n/orders" as Inbound
+participant "OrderContextFactory" as ContextFactory
+participant "OrderValidationService" as Validation
+participant "OrderAuditService" as Audit
+participant "splitter" as Splitter
+participant "inventory-service" as Inventory
+participant "ReservationAggregationService" as Aggregation
+participant "OrderDecisionService" as Decision
+participant "payment-service" as Payment
+participant "shipping-service" as Shipping
+participant "CompensationFlowService" as Compensation
+participant "NotificationEventFactory" as EventFactory
+queue "RabbitMQ" as Rabbit
+participant "OrderResponseFactory" as ResponseFactory
+participant "OrchestratorErrorService" as ErrorService
+
+Client -> Inbound : POST /orders
+Inbound -> ContextFactory : create OrderProcessContext
+ContextFactory -> Validation : validate request
+Validation -> Audit : write audit snapshot
+Audit -> Splitter : split order items
+
+loop reserve each item
+Splitter -> Inventory : reserve item
+Inventory --> Aggregation : reservation result
+end
+
+Aggregation -> Decision : all reservations collected
+
+alt reservation failed
+Decision -> EventFactory : build rejected event
+EventFactory -> Rabbit : publish notification event
+Decision -> ResponseFactory : build rejected response
+ResponseFactory --> Inbound : HTTP response
+else reservation success
+Decision -> Payment : charge payment
+
+alt payment failed
+Payment -> Compensation : release inventory
+Compensation -> EventFactory : build payment failed event
+EventFactory -> Rabbit : publish notification event
+Compensation -> ResponseFactory : build failed response
+ResponseFactory --> Inbound : HTTP response
+else payment success
+Payment -> Shipping : create shipment
+
+alt shipping failed
+Shipping -> Compensation : refund payment + release inventory
+Compensation -> EventFactory : build shipping failed event
+EventFactory -> Rabbit : publish notification event
+Compensation -> ResponseFactory : build failed response
+ResponseFactory --> Inbound : HTTP response
+else shipping success
+Shipping -> EventFactory : build success event
+EventFactory -> Rabbit : publish notification event
+Shipping -> ResponseFactory : build success response
+ResponseFactory --> Inbound : HTTP response
+end
+end
+
+alt unexpected integration error
+Inbound -> ErrorService : errorChannel
+ErrorService --> Inbound : technical error response
+end
+
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+title Payment Service Flow
+
+actor "order-orchestrator" as Orchestrator
+participant "HTTP Inbound Gateway" as Inbound
+participant "PaymentProcessingService" as PaymentService
+
+Orchestrator -> Inbound : POST charge request
+Inbound -> PaymentService : charge(orderId, amount, token)
+PaymentService --> Inbound : charge response
+
+alt payment token declined
+PaymentService --> Inbound : failed payment response
+end
+
+Orchestrator -> Inbound : POST refund request
+Inbound -> PaymentService : refund(orderId, paymentId)
+PaymentService --> Inbound : refund response
+
+@enduml

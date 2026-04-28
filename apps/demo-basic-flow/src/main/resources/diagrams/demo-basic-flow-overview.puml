@@ -1,0 +1,31 @@
+@startuml
+title Demo Basic Flow
+
+actor Client
+participant "BasicOrderController" as Controller
+participant "BasicOrderGateway" as Gateway
+participant "basicOrderInputChannel" as Input
+participant "BasicOrderTransformer" as Transformer
+participant "BasicOrderValidationService" as Validation
+participant "BasicOrderRoutingService" as Router
+participant "BasicOrderService" as Service
+participant "errorChannel" as ErrorChannel
+participant "BasicOrderErrorService" as ErrorService
+
+Client -> Controller : POST /demo/basic/orders
+Controller -> Gateway : submit(request)
+Gateway -> Input : Message<BasicOrderRequest>
+Input -> Transformer : transform to BasicOrderCommand
+Transformer -> Validation : validate
+
+alt validation failed or transformer error
+Validation -> ErrorChannel : exception
+ErrorChannel -> ErrorService : build error response
+ErrorService --> Controller : BasicOrderResponse(error)
+else valid request
+Validation -> Router : route by priority
+Router -> Service : handle express/standard branch
+Service --> Controller : BasicOrderResponse(success)
+end
+
+@enduml

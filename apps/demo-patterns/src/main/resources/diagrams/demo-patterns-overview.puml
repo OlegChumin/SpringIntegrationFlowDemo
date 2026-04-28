@@ -1,0 +1,34 @@
+@startuml
+title Demo Patterns Flow
+
+actor Client
+participant "HTTP Inbound Gateway\n/demo/patterns/quotes" as Inbound
+participant "wireTap / audit channel" as WireTap
+participant "QuoteAuditTrailService" as Audit
+participant "splitter" as Splitter
+participant "ProductCatalogService" as Catalog
+participant "QuotePricingService" as Pricing
+participant "aggregator" as Aggregator
+participant "QuoteAggregationService" as Aggregation
+participant "QuoteErrorService" as ErrorService
+
+Client -> Inbound : POST quote request
+Inbound -> WireTap : copy message
+WireTap -> Audit : store audit entry
+Inbound -> Splitter : split items
+
+loop per item
+Splitter -> Catalog : enrich item with catalog data
+Catalog -> Pricing : calculate line total
+end
+
+Pricing -> Aggregator : line responses
+Aggregator -> Aggregation : build QuoteResponse
+Aggregation --> Inbound : HTTP reply
+
+alt enrichment/pricing error
+Catalog -> ErrorService : exception
+ErrorService --> Inbound : error reply
+end
+
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+title Shipping Service Flow
+
+actor "order-orchestrator" as Orchestrator
+participant "HTTP Inbound Gateway" as Inbound
+participant "ShippingProcessingService" as ShippingService
+
+Orchestrator -> Inbound : POST shipment request
+Inbound -> ShippingService : createShipment(orderId, address, priority)
+
+alt address accepted
+ShippingService --> Inbound : shipment created
+else business shipping failure
+ShippingService --> Inbound : shipment failed
+end
+
+@enduml

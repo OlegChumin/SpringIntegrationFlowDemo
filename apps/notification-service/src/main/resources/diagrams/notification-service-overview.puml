@@ -1,0 +1,20 @@
+@startuml
+title Notification Service Flow
+
+queue "RabbitMQ exchange/queue" as Rabbit
+participant "AMQP Inbound Adapter" as Inbound
+participant "NotificationRecorderService" as Recorder
+database "In-memory notifications" as Storage
+participant "NotificationController" as Controller
+actor Client
+
+Rabbit -> Inbound : NotificationEvent
+Inbound -> Recorder : persist notification
+Recorder -> Storage : save event
+
+Client -> Controller : GET /api/notifications
+Controller -> Storage : read notifications
+Storage --> Controller : list
+Controller --> Client : JSON response
+
+@enduml

@@ -1,0 +1,24 @@
+@startuml
+title Admin Server Overview
+
+actor Developer
+participant "Spring Boot Admin UI\n:8090" as Admin
+participant "Registered Applications\n(admin clients)" as Apps
+
+Developer -> Admin : Open /applications
+Admin -> Apps : Query actuator endpoints
+Apps --> Admin : health, info, metrics,\nmappings, env, loggers
+Admin --> Developer : Unified monitoring view
+
+note right of Admin
+Shows the operational state of:
+- demo-basic-flow
+- demo-patterns
+- order-orchestrator
+- inventory-service
+- payment-service
+- shipping-service
+- notification-service
+end note
+
+@enduml
