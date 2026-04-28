@@ -731,6 +731,7 @@ RabbitMQ Management UI:
 В проект добавлены PowerShell-скрипты:
 
 - [scripts/start-all.ps1](C:/Users/tschu/IdeaProjects/Learning/SpringIntegrationFlowDemo/scripts/start-all.ps1)
+- [scripts/stop-all.ps1](C:/Users/tschu/IdeaProjects/Learning/SpringIntegrationFlowDemo/scripts/stop-all.ps1)
 - [scripts/open-uis.ps1](C:/Users/tschu/IdeaProjects/Learning/SpringIntegrationFlowDemo/scripts/open-uis.ps1)
 
 Полный запуск всех приложений, RabbitMQ и открытие UI:
@@ -745,11 +746,29 @@ RabbitMQ Management UI:
 .\scripts\start-all.ps1 -SkipDocker
 ```
 
+Полная остановка всех приложений и удаление контейнеров `docker compose`:
+
+```powershell
+.\scripts\stop-all.ps1
+```
+
+Если Docker стенд был поднят отдельно и его не надо трогать:
+
+```powershell
+.\scripts\stop-all.ps1 -SkipDocker
+```
+
 Только открыть UI:
 
 ```powershell
 .\scripts\open-uis.ps1
 ```
+
+Что делают скрипты:
+
+- `start-all.ps1` поднимает RabbitMQ через `docker compose up -d`, запускает все `bootRun` приложения и открывает UI;
+- `stop-all.ps1` завершает локальные приложения по их портам и выполняет `docker compose down --remove-orphans`;
+- после `stop-all.ps1` контейнер RabbitMQ не остается висеть в Docker как запущенный compose-контейнер.
 
 ### 2. Запустить приложения
 
