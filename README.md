@@ -872,6 +872,11 @@ RabbitMQ Management UI:
 - login: `guest`
 - password: `guest`
 
+Логин:
+
+- `username: guest`
+- `password: guest`
+
 ### 2. Быстрый старт одной командой для Windows
 
 В проект добавлены PowerShell-скрипты:
